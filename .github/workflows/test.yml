@@ -4,68 +4,87 @@ on:
   push:
     branches:
       - dev
-
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-jobs:
+permissions:
+  contents: read
 
+jobs:
   package:
     name: Build and Check Package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@main
-      - uses: hynek/build-and-inspect-python-package@main
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      - run: uv build
+      - uses: hynek/build-and-inspect-python-package@d44ca7d91762de7a7d5436ddae667c6da6d1c3df # v2.18
 
   test:
     needs: [package]
-
     runs-on: ${{ matrix.os }}
-
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.10", "3.11", "3.12", "3.13", "pypy3.10"]
-        os: [ubuntu-latest, windows-latest]
         include:
-          - python: "3.10"
-            tox_env: "py310-pytest8"
-          - python: "3.11"
-            tox_env: "py311-pytest8"
-          - python: "3.12"
-            tox_env: "py312-pytest8"
-          - python: "3.13"
-            tox_env: "py313-pytest8"
+          - os: ubuntu-latest
+            python: "3.10"
+            tox_min: "py310-pytest902"
+            tox_latest: "py310-pytestlatest"
+          - os: windows-latest
+            python: "3.10"
+            tox_min: "py310-pytest902"
+            tox_latest: "py310-pytestlatest"
+          - os: ubuntu-latest
+            python: "3.11"
+            tox_min: "py311-pytest902"
+            tox_latest: "py311-pytestlatest"
+          - os: windows-latest
+            python: "3.11"
+            tox_min: "py311-pytest902"
+            tox_latest: "py311-pytestlatest"
+          - os: ubuntu-latest
+            python: "3.12"
+            tox_min: "py312-pytest902"
+            tox_latest: "py312-pytestlatest"
+          - os: windows-latest
+            python: "3.12"
+            tox_min: "py312-pytest902"
+            tox_latest: "py312-pytestlatest"
+          - os: ubuntu-latest
+            python: "3.13"
+            tox_min: "py313-pytest902"
+            tox_latest: "py313-pytestlatest"
+          - os: windows-latest
+            python: "3.13"
+            tox_min: "py313-pytest902"
+            tox_latest: "py313-pytestlatest"
+          - os: ubuntu-latest
+            python: "3.14"
+            tox_min: "py314-pytest902"
+            tox_latest: "py314-pytestlatest"
+          - os: windows-latest
+            python: "3.14"
+            tox_min: "py314-pytest902"
+            tox_latest: "py314-pytestlatest"
+          - os: ubuntu-latest
+            python: "3.15"
+            tox_min: "py315-pytest902"
+            tox_latest: "py315-pytestlatest"
+          - os: windows-latest
+            python: "3.15"
+            tox_min: "py315-pytest902"
+            tox_latest: "py315-pytestlatest"
     steps:
-    - uses: actions/checkout@main
-
-    - name: Download Package
-      uses: actions/download-artifact@main
-      with:
-        name: Packages
-        path: dist
-
-    - name: Set up Python
-      uses: actions/setup-python@main
-      with:
-        python-version: ${{ matrix.python }}
-
-    - name: Set up Python
-      uses: actions/setup-python@main
-      with:
-          python-version: ${{ matrix.python-version }}
-
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install -r requirements.txt
-
-    - name: Install tox
-      run: pip install tox
-
-    - name: Test
-      shell: bash
-      run: tox run -e ${{ matrix.tox_env }}
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Test with minimum pytest
+        run: uvx --from tox-uv tox -e ${{ matrix.tox_min }}
+      - name: Test with latest pytest
+        run: uvx --from tox-uv tox -e ${{ matrix.tox_latest }}
