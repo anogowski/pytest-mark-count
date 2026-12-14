@@ -63,7 +63,21 @@ Store values in metadata together or seperately
 Requirements
 ------------
 
-* See `requirements.txt`
+* Python 3.10 through 3.15
+* pytest 9.0.2 or later
+
+Development dependencies are managed with `uv`_. Use::
+
+    $ uv sync --all-extras --group dev
+    $ uv run pytest
+    $ uv run ruff check .
+    $ uv run ruff format --check .
+    $ uv run ty check
+
+The tox matrix checks pytest 9.0.2 and the latest pytest release on Python
+3.10 through 3.15::
+
+    $ uvx --from tox-uv tox
 
 
 Installation
@@ -115,3 +129,4 @@ If you encounter any problems, please `file an issue`_ along with a detailed des
 .. _`tox`: https://tox.readthedocs.io/en/latest/
 .. _`pip`: https://pypi.org/project/pip/
 .. _`PyPI`: https://pypi.org/project
+.. _`uv`: https://docs.astral.sh/uv/
