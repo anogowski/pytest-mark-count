@@ -87,6 +87,11 @@ You can install "pytest-mark-count" via `pip`_ from `PyPI`_::
 
     $ pip install pytest-mark-count
 
+Documentation
+-------------
+
+The documentation is available on `GitHub Pages`_.
+
 
 Usage
 -----
@@ -130,3 +135,4 @@ If you encounter any problems, please `file an issue`_ along with a detailed des
 .. _`pip`: https://pypi.org/project/pip/
 .. _`PyPI`: https://pypi.org/project
 .. _`uv`: https://docs.astral.sh/uv/
+.. _`GitHub Pages`: https://anogowski.github.io/pytest-mark-count/
