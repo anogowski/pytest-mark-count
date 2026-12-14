@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.1] - 2026-12-14
+
+### Fixed
+- Install the plugin in tox environments so release validation works in clean checkouts.
+
 ## [1.0.0] - 2026-12-13
 
 ### Changed
@@ -11,4 +16,5 @@
 - Restored marker counting and collection reporting with pytest 9.0.2 and pytest 9.2.0.
 - Added reliable parsing for the `--mark-count-sep` boolean option.
 
+[1.0.1]: https://github.com/anogowski/pytest-mark-count/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/anogowski/pytest-mark-count/compare/v0.5.1...v1.0.0
