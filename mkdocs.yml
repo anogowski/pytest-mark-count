@@ -21,4 +21,8 @@ plugins:
 
 nav:
   - Home: index.md
-  - API reference: api.md
+  - API reference:
+      - Overview: api.md
+      - Plugin: plugin.md
+      - Count keys: count-keys.md
+      - Pytest hooks: hooks.md

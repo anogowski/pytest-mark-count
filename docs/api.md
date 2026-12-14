@@ -1,15 +1,7 @@
 # API reference
 
-## Plugin
+The API reference is split into pages for the plugin, count keys, and pytest hooks:
 
-::: pytest_mark_count.plugin.MarkCountPlugin
-
-## Count keys
-
-::: pytest_mark_count.plugin.DefaultMarkers
-
-## Pytest hooks
-
-::: pytest_mark_count.plugin.pytest_addoption
-
-::: pytest_mark_count.plugin.pytest_load_initial_conftests
+- [Plugin](plugin.md)
+- [Count keys](count-keys.md)
+- [Pytest hooks](hooks.md)
