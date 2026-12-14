@@ -1,4 +1,13 @@
-"""Test the pytest-mark-count plugin."""
+"""Test the pytest-mark-count plugin.
+
+Exercise its command-line options and collection reporting in temporary
+pytest projects.
+
+Steps
+-----
+1. Create test projects with representative markers.
+2. Run pytest and inspect its output and exit status.
+"""
 
 import logging
 from pathlib import Path
@@ -15,7 +24,20 @@ EXAMPLE_SINGLE_PATH: Final[Path] = Path(EXAMPLE_DIR / EXAMPLE_SINGLE_TEST)
 
 
 def test_help_messages(pytester: Pytester):
-	"""Test the help message of count-marker command."""
+	"""Check that pytest help describes the marker-counting options.
+
+	Use an isolated pytest invocation to inspect the registered options.
+
+	Steps
+	-----
+	1. Run pytest with ``--help``.
+	2. Check the option names and descriptions.
+
+	Parameters
+	----------
+	pytester
+	    Fixture for creating and running temporary pytest projects.
+	"""
 	result: RunResult = pytester.runpytest("--help")
 	result.stdout.fnmatch_lines([
 		"*--mark-count=COUNT_MARKERS*",
@@ -29,7 +51,20 @@ def test_help_messages(pytester: Pytester):
 
 
 def test_collect_no_search_markers(pytester: Pytester):
-	"""Test the --collect-only command report."""
+	"""Check collection counts without selected markers.
+
+	Collect a mixture of marked and unmarked tests.
+
+	Steps
+	-----
+	1. Create a temporary configuration and test module.
+	2. Check the reported collection counts.
+
+	Parameters
+	----------
+	pytester
+	    Fixture for creating and running temporary pytest projects.
+	"""
 	# create a temporary pyproject.toml
 	toml_path: Path = pytester.makefile(ext=".toml", pyproject=DEFAULT_TOML_FILE)
 
@@ -50,7 +85,20 @@ def test_collect_no_search_markers(pytester: Pytester):
 
 
 def test_collect_search_it_marker(pytester: Pytester):
-	"""Test the --collect-only command report."""
+	"""Collect an example project with the ``it`` marker selected.
+
+	Exercise marker selection during collection of the example module.
+
+	Steps
+	-----
+	1. Copy the example configuration and test module.
+	2. Collect tests with the ``it`` marker requested.
+
+	Parameters
+	----------
+	pytester
+	    Fixture for creating and running temporary pytest projects.
+	"""
 	# # create a temporary pyproject.toml
 	# toml_path: Path = pytester.makefile(ext=".toml", pyproject=DEFAULT_TOML_FILE)
 	pytester.copy_example(EXAMPLE_TOML)
@@ -72,7 +120,20 @@ def test_collect_search_it_marker(pytester: Pytester):
 
 
 def test_count_it(pytester: Pytester):
-	"""Test --mark-count="it"."""
+	"""Check the count for the selected ``it`` marker.
+
+	Use a temporary module containing marked and unmarked tests.
+
+	Steps
+	-----
+	1. Create the configuration and test module.
+	2. Run pytest and check the reported ``it`` count.
+
+	Parameters
+	----------
+	pytester
+	    Fixture for creating and running temporary pytest projects.
+	"""
 	# create a temporary pyproject.toml
 	pytester.makefile(ext=".toml", pyproject=DEFAULT_TOML_FILE)
 
@@ -91,7 +152,20 @@ def test_count_it(pytester: Pytester):
 
 
 def test_count_single_it_vt(pytester: Pytester):
-	"""Test --mark-count="it vt"."""
+	"""Check selection of ``it`` and ``vt`` markers.
+
+	Collect a module whose marked tests each have a single marker.
+
+	Steps
+	-----
+	1. Create the configuration and single-marker test module.
+	2. Run pytest with both markers selected and check its exit status.
+
+	Parameters
+	----------
+	pytester
+	    Fixture for creating and running temporary pytest projects.
+	"""
 	# create a temporary pyproject.toml
 	toml_path: Path = pytester.makefile(ext=".toml", pyproject=DEFAULT_TOML_FILE)
 	# create a temporary pytest test module
@@ -111,7 +185,20 @@ def test_count_single_it_vt(pytester: Pytester):
 
 
 def test_count_multi_it_vt(pytester: Pytester):
-	"""Test --mark-count="it vt"."""
+	"""Check collection with multiple selected markers.
+
+	Exercise the plugin with a module containing multi-marker tests.
+
+	Steps
+	-----
+	1. Create the configuration and multi-marker test module.
+	2. Collect tests with both markers selected and check the exit status.
+
+	Parameters
+	----------
+	pytester
+	    Fixture for creating and running temporary pytest projects.
+	"""
 	# create a temporary pyproject.toml
 	pytester.makefile(ext=".toml", pyproject=DEFAULT_TOML_FILE)
 

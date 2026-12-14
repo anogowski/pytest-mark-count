@@ -1,4 +1,14 @@
-"""pytest-mark-count plugin implementation."""
+"""Count pytest markers during test collection.
+
+The plugin registers command-line options and stores collection counts in
+pytest-metadata.
+
+Steps
+-----
+1. Register the plugin and its options with pytest.
+2. Count markers as items are collected.
+3. Publish the counts after collection.
+"""
 
 import logging
 from enum import Enum
@@ -12,20 +22,28 @@ from pytest_metadata.plugin import metadata_key
 def _parse_boolean(value: str) -> bool:
 	"""Parse a string option as a boolean.
 
+	Accept case-insensitive boolean words and numeric forms after trimming
+	whitespace.
+
+	Steps
+	-----
+	1. Normalize the input string.
+	2. Return its boolean value or reject an unsupported value.
+
 	Parameters
 	----------
-	value : str
-		Boolean string to parse.
+	value
+	    One of ``true``, ``false``, ``1``, ``0``, ``yes``, or ``no``.
 
 	Returns
 	-------
-	bool
-		Parsed boolean value.
+	result :
+	    The parsed boolean value.
 
 	Raises
 	------
 	ValueError
-		If the value is not true or false.
+	    If the value is not a supported boolean string.
 	"""
 	normalized = value.strip().lower()
 	if normalized in {"true", "1", "yes"}:
@@ -38,10 +56,17 @@ def _parse_boolean(value: str) -> bool:
 def pytest_addoption(parser: pytest.Parser) -> None:
 	"""Add mark-count command-line options to pytest.
 
+	Register the marker selection and metadata layout options.
+
+	Steps
+	-----
+	1. Create the mark-count option group.
+	2. Register the marker selection and separation options.
+
 	Parameters
 	----------
-	parser : pytest.Parser
-		Parser used to register pytest command-line options.
+	parser
+	    Parser used to register pytest command-line options.
 	"""
 	group = parser.getgroup("mark-count")
 	group.addoption(
@@ -74,19 +99,33 @@ def pytest_load_initial_conftests(
 ) -> None:
 	"""Register the mark-count plugin during pytest initialization.
 
+	Attach a counter before test collection starts.
+
+	Steps
+	-----
+	1. Initialize a counter using the early configuration.
+	2. Register it with pytest's plugin manager.
+
 	Parameters
 	----------
-	early_config : pytest.Config
-		Early pytest configuration object.
-	parser : pytest.Parser
-		Parser used during pytest initialization.
+	early_config
+	    Early pytest configuration object.
+	parser
+	    Parser supplied by pytest.
 	"""
 	mark_count_plugin = MarkCountPlugin(early_config)
 	early_config.pluginmanager.register(mark_count_plugin)
 
 
 class DefaultMarkers(str, Enum):
-	"""Define the metadata keys used by the plugin."""
+	"""Define the metadata keys used by the plugin.
+
+	These keys identify total, marked, unmarked, and searched-marker counts.
+
+	Steps
+	-----
+	1. Associate each count category with its metadata key.
+	"""
 
 	TOTAL = "total_found_items"
 	MARK = "marked_found_items"
@@ -98,20 +137,48 @@ class DefaultMarkers(str, Enum):
 	MULTI_SEARCH_MARK = "multi_marked_searched_items"
 
 	def __repr__(self) -> str:
-		"""Return the metadata key value."""
+		"""Return the metadata key value.
+
+		Use the string value when displaying count dictionaries.
+
+		Steps
+		-----
+		1. Return the enum member's value.
+
+		Returns
+		-------
+		result :
+		    The metadata key.
+		"""
 		return f"{self.value}"
 
 
 class MarkCountPlugin:
-	"""Count collected tests and pytest markers."""
+	"""Count collected tests and pytest markers.
+
+	Keep counts per plugin instance and publish them as pytest metadata.
+
+	Steps
+	-----
+	1. Initialize count categories and requested markers.
+	2. Update counts for each collected item.
+	3. Publish the counts when collection finishes.
+	"""
 
 	def __init__(self, config: pytest.Config) -> None:
 		"""Initialize marker counts from pytest configuration.
 
+		Read the selected markers from pytest options or invocation arguments.
+
+		Steps
+		-----
+		1. Initialize the default count categories.
+		2. Read requested markers and initialize their counts.
+
 		Parameters
 		----------
-		config : pytest.Config
-			Active pytest configuration.
+		config
+		    Active pytest configuration.
 		"""
 		self.config = config
 		self._search_markers: list[str] | None = None
@@ -136,21 +203,52 @@ class MarkCountPlugin:
 
 	@property
 	def markers_to_search_for(self) -> list[str] | None:
-		"""Markers requested for counting."""
+		"""Return the markers requested for counting.
+
+		Return ``None`` when no marker selection was supplied.
+
+		Steps
+		-----
+		1. Return the stored marker selection.
+
+		Returns
+		-------
+		result :
+		    The selected markers, or ``None``.
+		"""
 		return self._search_markers
 
 	@property
 	def mark_count_dict(self) -> dict[str | DefaultMarkers, int]:
-		"""Current marker counts."""
+		"""Return the current marker counts.
+
+		The returned dictionary is the plugin's mutable count state.
+
+		Steps
+		-----
+		1. Return the stored count dictionary.
+
+		Returns
+		-------
+		result :
+		    The current counts keyed by category or selected marker.
+		"""
 		return self._markers_count
 
 	def pytest_itemcollected(self, item: Item) -> None:
 		"""Update marker counts for a collected test item.
 
+		Count all attached markers and each distinct selected marker on the item.
+
+		Steps
+		-----
+		1. Count the item and categorize its attached markers.
+		2. Count matches against the requested markers.
+
 		Parameters
 		----------
-		item : pytest.Item
-			Test item collected by pytest.
+		item
+		    Test item collected by pytest.
 		"""
 		self._markers_count[DefaultMarkers.TOTAL] += 1
 		item_markers = [marker.name for marker in item.iter_markers()]
@@ -186,19 +284,28 @@ class MarkCountPlugin:
 	) -> str | list[str]:
 		"""Store marker counts in pytest-metadata and report them.
 
+		Store individual counts or a combined dictionary according to the
+		separation option.
+
+		Steps
+		-----
+		1. Record the selected marker string.
+		2. Store the counts in the configured metadata layout.
+		3. Return a collection summary.
+
 		Parameters
 		----------
-		config : pytest.Config
-			Active pytest configuration.
-		start_path : pathlib.Path
-			Directory in which collection started.
-		items : list[pytest.Item]
-			Collected test items.
+		config
+		    Active pytest configuration.
+		start_path
+		    Directory in which collection started; unused.
+		items
+		    Collected test items; unused.
 
 		Returns
 		-------
-		str or list of str
-			Collection-finish message for pytest.
+		result :
+		    The collection-finish message for pytest.
 		"""
 		del start_path, items
 		logging.debug("Preparing mark-count metadata")
@@ -217,14 +324,25 @@ class MarkCountPlugin:
 	def query_markers_count(self, key: str | DefaultMarkers) -> int:
 		"""Return the count associated with one marker key.
 
+		Look up a default count category or a requested marker.
+
+		Steps
+		-----
+		1. Retrieve the current count for the key.
+
 		Parameters
 		----------
-		key : str or DefaultMarkers
-			Marker key to query.
+		key
+		    Marker key to query.
 
 		Returns
 		-------
-		int
-			Current count for the key.
+		result :
+		    The current count for the key.
+
+		Raises
+		------
+		KeyError
+		    If the key is not present in the count dictionary.
 		"""
 		return self._markers_count[key]

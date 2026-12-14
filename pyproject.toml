@@ -67,6 +67,9 @@ mark-count = "pytest_mark_count.plugin"
 [project.optional-dependencies]
 docs = [
 	"mkdocs>=1.6.1",
+	"mkdocstrings[python]>=0.26.0",
+	# mkdocstrings 1.0.6 is incompatible with pymdown-extensions 12.2+
+	"pymdown-extensions<12.2; python_version < '3.11'",
 ]
 
 [dependency-groups]
@@ -166,12 +169,18 @@ select = [
 ignore = [
 	"W191",
 	"D420",
+	"D421",
 	"D206",
 	"E501",
 ]
 
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+# Ruff formats NumPy section descriptions with mixed tabs and spaces
+"src/pytest_mark_count/plugin.py" = ["E101"]
+"tests/test_mark_count.py" = ["E101"]
 
 [tool.ruff.format]
 quote-style = "double"
