@@ -1,35 +1,93 @@
-#############################################
-#	Dual License: BSD-3-Clause AND MPL-2.0	#
-#	Copyright (c) 2024, Adam Nogowski		#
-#############################################
+"""pytest-mark-count plugin implementation."""
 
-# Python Includes
 import logging
-from typing import Any, Final
-from enum import StrEnum
+from enum import Enum
 from pathlib import Path
 
-# Pytest Includes
 import pytest
 from pytest import Item
 from pytest_metadata.plugin import metadata_key
 
-from _pytest.config import Config
-from _pytest.config.argparsing import Parser
+
+def _parse_boolean(value: str) -> bool:
+	"""Parse a string option as a boolean.
+
+	Parameters
+	----------
+	value : str
+		Boolean string to parse.
+
+	Returns
+	-------
+	bool
+		Parsed boolean value.
+
+	Raises
+	------
+	ValueError
+		If the value is not true or false.
+	"""
+	normalized = value.strip().lower()
+	if normalized in {"true", "1", "yes"}:
+		return True
+	if normalized in {"false", "0", "no"}:
+		return False
+	raise ValueError("Expected true or false")
 
 
-def pytest_addoption(parser: Parser):
-	group = parser.getgroup('mark-count')
-	group.addoption('--mark-count', action='store', dest='count_markers', default=None, help="""Set markers to count (Space Delimited).\nReports marked, unmarked, unique, and total tests.\nex: --marker-count=\"it vt\"""")
-	group.addoption('--mark-count-sep', action='store', dest='separate_markers', default=True, help="""Separate markers dict into individual metadata keys\nex: --marker-count-sep=False""")
+def pytest_addoption(parser: pytest.Parser) -> None:
+	"""Add mark-count command-line options to pytest.
+
+	Parameters
+	----------
+	parser : pytest.Parser
+		Parser used to register pytest command-line options.
+	"""
+	group = parser.getgroup("mark-count")
+	group.addoption(
+		"--mark-count",
+		action="store",
+		dest="count_markers",
+		default=None,
+		help=(
+			"Set markers to count (Space Delimited).\n"
+			"Reports marked, unmarked, unique, and total tests.\n"
+			'ex: --mark-count="it vt"'
+		),
+	)
+	group.addoption(
+		"--mark-count-sep",
+		action="store",
+		dest="separate_markers",
+		default=True,
+		type=_parse_boolean,
+		help=(
+			"Separate markers dict into individual metadata keys\n"
+			"ex: --mark-count-sep=False"
+		),
+	)
 
 
-def pytest_load_initial_conftests(early_config: Config, parser: Parser):
-	mark_count_plugin: MarkCountPlugin = MarkCountPlugin(early_config)
+def pytest_load_initial_conftests(
+	early_config: pytest.Config,
+	parser: pytest.Parser,
+) -> None:
+	"""Register the mark-count plugin during pytest initialization.
+
+	Parameters
+	----------
+	early_config : pytest.Config
+		Early pytest configuration object.
+	parser : pytest.Parser
+		Parser used during pytest initialization.
+	"""
+	mark_count_plugin = MarkCountPlugin(early_config)
 	early_config.pluginmanager.register(mark_count_plugin)
 
 
-class DefaultMarkers(StrEnum):
+class DefaultMarkers(str, Enum):
+	"""Define the metadata keys used by the plugin."""
+
 	TOTAL = "total_found_items"
 	MARK = "marked_found_items"
 	UNMARK = "unmarked_found_items"
@@ -40,49 +98,64 @@ class DefaultMarkers(StrEnum):
 	MULTI_SEARCH_MARK = "multi_marked_searched_items"
 
 	def __repr__(self) -> str:
+		"""Return the metadata key value."""
 		return f"{self.value}"
 
 
 class MarkCountPlugin:
+	"""Count collected tests and pytest markers."""
 
-	_search_markers: list[str] | None = None
-	_ini_markers: list[str] | None = None
-	_markers_count: dict[str, int] = {}
+	def __init__(self, config: pytest.Config) -> None:
+		"""Initialize marker counts from pytest configuration.
 
-	def __init__(self, config: Config):
-		temp_markers: str | None = None
+		Parameters
+		----------
+		config : pytest.Config
+			Active pytest configuration.
+		"""
 		self.config = config
+		self._search_markers: list[str] | None = None
+		self._markers_count: dict[str | DefaultMarkers, int] = {}
 
-		for item in DefaultMarkers:
-			self._markers_count[item] = 0
+		for marker in DefaultMarkers:
+			self._markers_count[marker] = 0
 
-		# self._ini_markers = self.config.inicfg.get("markers")
-		for key, value in self.config.known_args_namespace._get_kwargs():
-			if key == "count_markers":
-				temp_markers = value
-				break
+		temp_markers = self.config.getoption("count_markers")
+		if temp_markers is None:
+			args = self.config.invocation_params.args
+			for index, argument in enumerate(args):
+				if argument == "--mark-count" and index + 1 < len(args):
+					temp_markers = args[index + 1]
+				elif argument.startswith("--mark-count="):
+					temp_markers = argument.split("=", 1)[1]
 
-		if temp_markers is not None and isinstance(temp_markers, str):
-			try:
-				self._search_markers = temp_markers.split(" ")
-				for marker in self._search_markers:
-					self._markers_count[marker] = 0
-			except:
-				logging.error("Please put the marker(s) in a space delimited list")
+		if isinstance(temp_markers, str):
+			self._search_markers = temp_markers.split(" ")
+			for marker in self._search_markers:
+				self._markers_count[marker] = 0
 
 	@property
 	def markers_to_search_for(self) -> list[str] | None:
+		"""Markers requested for counting."""
 		return self._search_markers
 
 	@property
-	def mark_count_dict(self) -> dict[str, int]:
+	def mark_count_dict(self) -> dict[str | DefaultMarkers, int]:
+		"""Current marker counts."""
 		return self._markers_count
 
 	def pytest_itemcollected(self, item: Item) -> None:
-		self._markers_count[DefaultMarkers.TOTAL] += 1
-		item_markers: list[str] = [x.name for x in item.own_markers]
+		"""Update marker counts for a collected test item.
 
-		if len(item_markers) > 0:
+		Parameters
+		----------
+		item : pytest.Item
+			Test item collected by pytest.
+		"""
+		self._markers_count[DefaultMarkers.TOTAL] += 1
+		item_markers = [marker.name for marker in item.iter_markers()]
+
+		if item_markers:
 			self._markers_count[DefaultMarkers.MARK] += 1
 		else:
 			self._markers_count[DefaultMarkers.UNMARK] += 1
@@ -92,31 +165,66 @@ class MarkCountPlugin:
 		elif len(item_markers) > 1:
 			self._markers_count[DefaultMarkers.MULTI_FOUND_MARK] += 1
 
-		if isinstance(self._search_markers, list) or isinstance(self._search_markers, str):
-
-			intersection: set[str] = set(item_markers) & set(self._search_markers)
-			if len(intersection) > 0:
+		if self._search_markers is not None:
+			intersection = set(item_markers) & set(self._search_markers)
+			if intersection:
 				self._markers_count[DefaultMarkers.UNIQUE_SEARCH_MARK] += 1
 
 			if len(intersection) == 1:
 				self._markers_count[DefaultMarkers.SINGLE_SEARCH_MARK] += 1
-
 			elif len(intersection) > 1:
 				self._markers_count[DefaultMarkers.MULTI_SEARCH_MARK] += 1
 
 			for name in intersection:
 				self._markers_count[name] += 1
 
-	def pytest_report_collectionfinish(self, config: Config, start_path: Path, items: list[Item]) -> str | list[str]:
-		self.config.stash[metadata_key]["Searched_Markers"] = self.config.option.count_markers
+	def pytest_report_collectionfinish(
+		self,
+		config: pytest.Config,
+		start_path: Path,
+		items: list[Item],
+	) -> str | list[str]:
+		"""Store marker counts in pytest-metadata and report them.
 
-		if self.config.option.separate_markers:
+		Parameters
+		----------
+		config : pytest.Config
+			Active pytest configuration.
+		start_path : pathlib.Path
+			Directory in which collection started.
+		items : list[pytest.Item]
+			Collected test items.
+
+		Returns
+		-------
+		str or list of str
+			Collection-finish message for pytest.
+		"""
+		del start_path, items
+		logging.debug("Preparing mark-count metadata")
+		config.stash[metadata_key]["Searched_Markers"] = config.getoption(
+			"count_markers"
+		)
+
+		if config.getoption("separate_markers"):
 			for key, value in self._markers_count.items():
 				config.stash[metadata_key][key] = value
 		else:
-			self.config.stash[metadata_key]["Marked_Dict"] = self._markers_count
+			config.stash[metadata_key]["Marked_Dict"] = self._markers_count
 
-		return f"Mark-Count: {str(self.mark_count_dict)}"
+		return f"Mark-Count: {self.mark_count_dict}"
 
 	def query_markers_count(self, key: str | DefaultMarkers) -> int:
+		"""Return the count associated with one marker key.
+
+		Parameters
+		----------
+		key : str or DefaultMarkers
+			Marker key to query.
+
+		Returns
+		-------
+		int
+			Current count for the key.
+		"""
 		return self._markers_count[key]
