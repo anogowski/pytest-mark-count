@@ -79,7 +79,6 @@ test = [
 ]
 dev = [
 	{include-group = "test"},
-	"build>=1.2.2",
 	"ruff>=0.15.0",
 	"ty>=0.0.1",
 ]
